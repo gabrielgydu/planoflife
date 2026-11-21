@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useMemo } from 'react'
 import { motion, AnimatePresence, type PanInfo } from 'motion/react'
-import { X, Check, ChevronLeft, ChevronRight, AlertCircle } from 'lucide-react'
+import { X, Check, ChevronLeft, ChevronRight, AlertCircle, HeartHandshake } from 'lucide-react'
 import { isSaturday } from 'date-fns'
 import { MarkdownRenderer } from '../shared/MarkdownRenderer'
 import { Spinner } from '../shared/Spinner'
@@ -8,6 +8,7 @@ import { PRACTICE_TEXT_LANG_KEY } from '../../data/bundledTexts'
 import { resolveLiturgyForDate, type LiturgyDay, type LiturgyColor } from '../../data/liturgy'
 import { ATO_DESAGRAVO_TEXT, ATO_DESAGRAVO_TITLE } from '../../data/atoDesagravo'
 import { parseDate } from '../../utils/dates'
+import { IntencoesDoDia, type IntencoesDoDiaView } from '../intencoes/IntencoesDoDia'
 
 const SWIPE_THRESHOLD = 50
 const VELOCITY_THRESHOLD = 500
@@ -167,6 +168,9 @@ export function LiturgiaView({
     const saved = localStorage.getItem(PRACTICE_TEXT_LANG_KEY)
     return saved === 'la' ? 'la' : 'pt'
   })
+  // The day's prayer intentions, opened from the header. Independent of the
+  // liturgy's load state: the intentions are local.
+  const [intentionsView, setIntentionsView] = useState<IntencoesDoDiaView>('closed')
 
   const load = useCallback(() => {
     let cancelled = false
@@ -216,13 +220,15 @@ export function LiturgiaView({
 
   // Arrow-key navigation (desktop / PWA on laptop).
   useEffect(() => {
+    // Not while the intentions are open: the arrows belong to their text fields.
+    if (intentionsView !== 'closed') return
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'ArrowLeft') goPrev()
       else if (e.key === 'ArrowRight') goNext()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [goPrev, goNext])
+  }, [goPrev, goNext, intentionsView])
 
   const handleDragEnd = (_: unknown, info: PanInfo) => {
     const { offset, velocity } = info
@@ -268,6 +274,13 @@ export function LiturgiaView({
               {state.status === 'ready' ? state.data.liturgia : state.status === 'error' ? 'Indisponível' : 'Carregando…'}
             </h1>
           </div>
+          <button
+            onClick={() => setIntentionsView('sheet')}
+            className="p-2 shrink-0 text-text-secondary dark:text-text-secondary-dark hover:bg-surface-secondary dark:hover:bg-surface-secondary-dark rounded-full transition-colors"
+            aria-label="Intenções de hoje"
+          >
+            <HeartHandshake className="w-5 h-5" />
+          </button>
           <motion.button
             onClick={() => onTogglePractice(practiceId)}
             whileTap={{ scale: 1.15 }}
@@ -404,6 +417,8 @@ export function LiturgiaView({
           </div>
         </footer>
       )}
+
+      <IntencoesDoDia viewDate={viewDate} view={intentionsView} onChange={setIntentionsView} />
     </motion.div>
   )
 }

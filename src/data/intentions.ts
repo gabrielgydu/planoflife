@@ -112,11 +112,14 @@ export function intentionsForDay(
   if (pool.length === 0) return { pinned, rotating: [] }
 
   const n = clampPerDay(perDay)
-  const size = Math.min(n, pool.length)
+  // Nothing to rotate: the whole pool, in its own order, rather than the same
+  // few lines starting from a different one each day.
+  if (pool.length <= n) return { pinned, rotating: pool }
+
   const dayIndex = differenceInCalendarDays(date, ROTATION_EPOCH)
   // A double modulo, so a day before the epoch (a negative index) still lands in range.
   const start = (((dayIndex * n) % pool.length) + pool.length) % pool.length
   const rotating: Intention[] = []
-  for (let k = 0; k < size; k++) rotating.push(pool[(start + k) % pool.length])
+  for (let k = 0; k < n; k++) rotating.push(pool[(start + k) % pool.length])
   return { pinned, rotating }
 }
