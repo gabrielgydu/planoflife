@@ -15,6 +15,7 @@ import { ExameParticularView } from '../examen/ExameParticularView'
 import { YesterdayReviewModal } from './YesterdayReviewModal'
 import { MissedReasonsModal } from './MissedReasonsModal'
 import { PropositoCard } from './PropositoCard'
+import { FeastCard } from './FeastCard'
 import { SempreSection } from './SempreSection'
 import { ViewModeFab } from './ViewModeFab'
 import { Spinner } from '../shared/Spinner'
@@ -292,8 +293,9 @@ export function DailyView() {
         transition={{ duration: 0.2 }}
         key={dateStr}
       >
-        {/* Proposito card */}
-        <div className="px-4 py-2">
+        {/* Feast card (only on a feast day or its eve), then the proposito card */}
+        <div className="px-4 py-2 space-y-2">
+          <FeastCard date={currentDate} />
           <PropositoCard proposito={proposito} onSetProposito={setProposito} onClearProposito={clearProposito} />
         </div>
 
