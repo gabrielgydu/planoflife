@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { motion } from 'motion/react'
 import { Link, useParams } from 'react-router'
-import { Plus, BookOpen, CalendarDays, HelpCircle, Eye, EyeOff } from 'lucide-react'
+import { Plus, BookOpen, CalendarDays, HelpCircle, Compass, Eye, EyeOff } from 'lucide-react'
 import { Header } from '../layout/Header'
 import { ExamenEntryCard } from './ExamenEntryCard'
 import { ExamenEntryForm } from './ExamenEntryForm'
@@ -11,21 +11,28 @@ import { prayerText, prayerTitle } from '../../data/devocionario'
 import { useExamenEntries } from '../../hooks/useExamen'
 import { usePrayer } from '../../hooks/usePrayers'
 import { usePropositoTarget, setPropositoForDate } from '../../hooks/usePropositos'
+import { useOpenDirecaoCount } from '../../hooks/useDirecaoTopics'
+import { useBackState } from '../../hooks/useBackNavigation'
 import { formatDate, getToday, parseDate, addDay, subDay } from '../../utils/dates'
 import { EXAMEN_COLORS, EXAMEN_LABELS } from '../../utils/constants'
 import type { ExamenCategory, ExamenEntry } from '../../types'
 
-// The examen's three sibling pages. They used to be split across two
+// The examen's sibling pages. They used to be split across two
 // presentations — Histórico and Confissão as bare icons in the day header,
 // Perguntas as a labelled link at the foot of the page — which left the header
 // too crowded to show a long date: "quarta-feira, 30 de setembro" truncated on
 // a phone once the header also had to carry both day chevrons. One labelled row
-// above the content keeps all three a single tap away, gives the date the whole
+// above the content keeps them all a single tap away, gives the date the whole
 // header, and names what the two icons never did.
+//
+// Direção (the topics to bring to spiritual direction) sits here because it is
+// Confissão's twin: things noted as they come up, then the day they were brought.
+const DIRECAO_LINK = '/examen/direcao'
 const EXAMEN_LINKS = [
   { to: '/examen/history', label: 'Histórico', icon: CalendarDays },
   { to: '/examen/confession', label: 'Confissão', icon: BookOpen },
   { to: '/examen/questions', label: 'Perguntas', icon: HelpCircle },
+  { to: DIRECAO_LINK, label: 'Direção', icon: Compass },
 ]
 
 // "Acaba sempre o teu exame com um ato de Amor" (Caminho 246): the Devocionário's
@@ -53,6 +60,8 @@ export function ExamenView() {
   const { entriesByCategory, addEntry, updateEntry, deleteEntry, toggleConfession, isLoading } =
     useExamenEntries(dateStr)
   const closingPrayer = usePrayer(CLOSING_PRAYER_ID)
+  const openDirecaoCount = useOpenDirecaoCount()
+  const backState = useBackState()
 
   const handlePrevDay = () => setCurrentDate((d) => subDay(d, 1))
   const handleNextDay = () => setCurrentDate((d) => addDay(d, 1))
@@ -102,10 +111,21 @@ export function ExamenView() {
           <Link
             key={link.to}
             to={link.to}
-            className="flex-1 flex items-center justify-center gap-2 py-3 text-xs text-text-secondary dark:text-text-secondary-dark hover:text-text-primary dark:hover:text-text-primary-dark hover:bg-surface-secondary dark:hover:bg-surface-secondary-dark transition-colors"
+            state={backState}
+            className="flex-1 min-w-0 flex items-center justify-center gap-1.5 py-3 text-xs whitespace-nowrap text-text-secondary dark:text-text-secondary-dark hover:text-text-primary dark:hover:text-text-primary-dark hover:bg-surface-secondary dark:hover:bg-surface-secondary-dark transition-colors"
           >
             <link.icon className="w-4 h-4 shrink-0" />
             {link.label}
+            {link.to === DIRECAO_LINK && openDirecaoCount > 0 && (
+              <span
+                className="-ml-0.5 min-w-4 px-0.5 rounded-full bg-surface-secondary dark:bg-surface-secondary-dark text-[10px] leading-4 text-center text-text-secondary dark:text-text-secondary-dark"
+                aria-label={
+                  openDirecaoCount === 1 ? '1 assunto em aberto' : `${openDirecaoCount} assuntos em aberto`
+                }
+              >
+                {openDirecaoCount}
+              </span>
+            )}
           </Link>
         ))}
       </nav>

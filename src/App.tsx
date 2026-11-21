@@ -7,6 +7,7 @@ import { ExamenView } from './components/examen/ExamenView'
 import { ExamenHistoryView } from './components/examen/ExamenHistoryView'
 import { ConfessionView } from './components/examen/ConfessionView'
 import { GuidingQuestionsList } from './components/examen/GuidingQuestionsList'
+import { DirecaoView } from './components/examen/DirecaoView'
 import { HistoryView } from './components/history/HistoryView'
 import { DayDetail } from './components/history/DayDetail'
 import { DevocionarioView } from './components/devocionario/DevocionarioView'
@@ -55,6 +56,7 @@ export function App() {
         <Route path="/examen/history" element={<ExamenHistoryView />} />
         <Route path="/examen/confession" element={<ConfessionView />} />
         <Route path="/examen/questions" element={<GuidingQuestionsList />} />
+        <Route path="/examen/direcao" element={<DirecaoView />} />
         <Route path="/examen/:date" element={<ExamenView />} />
         <Route path="/settings/practices" element={<PracticeList />} />
         <Route path="/settings/practices/new" element={<PracticeForm />} />
