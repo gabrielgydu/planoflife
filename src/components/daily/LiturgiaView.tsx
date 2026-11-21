@@ -191,8 +191,11 @@ export function LiturgiaView({
         setIndex(0)
         setDirection(0)
         // A proper Mass opens in front when it takes the day (a weekday in the
-        // general calendar); on a Sunday or solemnity it waits behind the switch.
-        setMassChoice(data?.missaPropria?.preferida ? 'propria' : 'dia')
+        // general calendar); on a Sunday or solemnity it waits behind the switch —
+        // unless the day's own Mass has nothing bundled, where opening on
+        // "Leituras indisponíveis" with real readings one tap away helps no one.
+        const proper = data?.missaPropria
+        setMassChoice(proper && (proper.preferida || data?.contentMatch === 'none') ? 'propria' : 'dia')
         setState(data ? { status: 'ready', data } : { status: 'error' })
       })
       .catch(() => {
