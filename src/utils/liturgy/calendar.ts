@@ -138,13 +138,6 @@ function nextSundayOnOrAfter(d: Date): Date {
   return d.getDay() === 0 ? d : addDays(d, 7 - d.getDay())
 }
 
-/** Nearest Sunday to `d` (bidirectional; ties never occur since a week has one Sunday). */
-function nearestSunday(d: Date): Date {
-  const dow = d.getDay()
-  if (dow === 0) return d
-  return dow <= 3 ? addDays(d, -dow) : addDays(d, 7 - dow)
-}
-
 /** Whole weeks between two Sundays (b - a, in units of 7 days). */
 function sundayWeeksBetween(a: Date, b: Date): number {
   return Math.round((b.getTime() - a.getTime()) / (7 * 86400000))
@@ -217,8 +210,8 @@ function annunciationDate(year: number, easter: Date): Date {
 }
 
 /** Assumption (Aug 15): if not already Sunday, transferred forward to the next Sunday. Confirmed
- * for Thu/Fri/Sat-of-Aug-15 across 2024-2026 (all three transfer forward, never backward — unlike
- * Sts Peter & Paul below, ruling out a "nearest Sunday" reading here). */
+ * for Thu/Fri/Sat-of-Aug-15 across 2024-2026 (all three transfer forward, never backward; Sts
+ * Peter & Paul below is the one transfer that can go back, and only by a day). */
 function assumptionDate(year: number): Date {
   return nextSundayOnOrAfter(new Date(year, 7, 15))
 }
@@ -236,11 +229,22 @@ function allSaintsDate(year: number): Date {
   return nextSundayOnOrAfter(nov1)
 }
 
-/** Sts Peter & Paul (Jun 29): transferred to the NEAREST Sunday (bidirectional) when not already
- * Sunday. Confirmed both directions: 2024 (Sat -> forward to Jun 30), 2026 (Mon -> backward to
- * Jun 28). This is the one transfer of the four that is genuinely nearest-Sunday, not forward-only. */
+/**
+ * Sts Peter & Paul (Jun 29): in Brazil, celebrated on the Sunday that falls from Jun 28 to Jul 4
+ * — one day back when Jun 29 is a Monday, forward otherwise. The oracle confirms 2024 (Sat ->
+ * Jun 30), 2025 (Sun -> stays) and 2026 (Mon -> back to Jun 28), which a "nearest Sunday" rule
+ * also fits; this engine used that rule until the two were told apart on the weekdays the oracle
+ * never sees, where nearest-Sunday would go BACK to Jun 27/26:
+ *  - 2021, Jun 29 on a Tuesday -> Jul 4 ("Semanário Litúrgico … 04 de Julho de 2021 … Solenidade
+ *    de São Pedro e São Paulo Apóstolos", Diocese de São José dos Campos:
+ *    https://diocese-sjc.org.br/wp-content/uploads/2021/05/4-de-julho-de-2021-Solenidade-de-Sao-Pedro-e-Sao-Paulo.pdf)
+ *  - 2022, Jun 29 on a Wednesday -> Jul 3 ("Solenidade de São Pedro e São Paulo – Ano C,
+ *    03 de julho de 2022", Arquidiocese de Goiânia:
+ *    https://arquidiocesedegoiania.org.br/wp-content/uploads/2025/02/03-jul-2022-sao-pedro-e-sao-paulo-00904410.pdf)
+ * Next affected year: 2027 (Tuesday -> Jul 4, not Jun 27).
+ */
 function peterPaulDate(year: number): Date {
-  return nearestSunday(new Date(year, 5, 29))
+  return nextSundayOnOrAfter(new Date(year, 5, 28))
 }
 
 // ---------------------------------------------------------------------------------------------
