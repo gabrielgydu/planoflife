@@ -24,6 +24,13 @@ time, so the shipped bundle contains plain resolved strings.
   + Esther concordance.
 - `test-vulgate.mjs` — battery test; uses every unique `referencia` found in
   `.cache/api/*.json` if present, else a small fallback list.
+- `build-sao-josemaria-mass.mjs` — builds `src/data/liturgy/saoJosemariaMass.ts`, the proper Mass of São Josemaria (26 June), from the pt-BR texts on opusdei.org (cached in `.cache/opusdei/`).
+
+  It is not part of the keyed store: the harvested API follows the general calendar and has no such day.
+
+  The loader offers it beside the day's own Mass (`missaPropria` in `src/data/liturgy.ts`).
+
+  Its header lists the sourcing rules and the one correction applied to the page.
 - `.cache/` — gitignored. `vulgate/VulgClementine.raw.json` (source download),
   `vulgate/normalized.json` (built lookup), `api/*.json` (harvested lectionary
   days, produced by the harvest half of P0 — not by these scripts).

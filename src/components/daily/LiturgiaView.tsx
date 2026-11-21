@@ -73,7 +73,9 @@ function markVerseNumbers(text: string): string {
 // Imaculado Coração de Maria closes the list — after the Gospel, or after
 // whatever is bundled on a day without one (alone if nothing is). Keyed off
 // data.date, not viewDate, so the slides always match the loaded liturgy.
-function buildSlides(data: LiturgyDay): LiturgiaSlide[] {
+// Takes just the three fields it reads, so the day's Mass and a proper Mass of
+// the Prelature (26 June) build their slides the same way.
+function buildSlides(data: Pick<LiturgyDay, 'date' | 'antifonas' | 'leituras'>): LiturgiaSlide[] {
   const slides: LiturgiaSlide[] = []
 
   if (data.antifonas?.entrada) {
@@ -137,6 +139,10 @@ function buildSlides(data: LiturgyDay): LiturgiaSlide[] {
 
 type LoadState = { status: 'loading' } | { status: 'error' } | { status: 'ready'; data: LiturgyDay }
 
+// Which Mass is on screen on a day that has two: the Prelature's proper Mass
+// (26 June, São Josemaria) or the general calendar's Mass of the day.
+type MassChoice = 'propria' | 'dia'
+
 interface LiturgiaViewProps {
   practiceId: string
   // The day being viewed in DailyView — past days must show that day's liturgy.
@@ -149,7 +155,10 @@ interface LiturgiaViewProps {
 /**
  * Full-screen reader opened from "Santa Missa": the day's entrance antiphon and
  * Scripture readings (1st reading → psalm → 2nd reading → Gospel), followed
- * on Saturdays by the Ato de Desagravo; swipeable like AntiphonView. Unlike
+ * on Saturdays by the Ato de Desagravo; swipeable like AntiphonView. On 26 June
+ * the heading and the slides are the proper Mass of São Josemaria, with the
+ * general calendar's Mass of the day behind a switch under the header (the other
+ * way round when the 26th is a Sunday or a solemnity). Unlike
  * Liturgia do Dia used to, it does NOT auto-mark on open — attending Mass is
  * the plan-of-life obligation, and merely reading the day's readings mustn't
  * record it as done; the header checkmark stays manual.
@@ -162,6 +171,7 @@ export function LiturgiaView({
   onClose,
 }: LiturgiaViewProps) {
   const [state, setState] = useState<LoadState>({ status: 'loading' })
+  const [massChoice, setMassChoice] = useState<MassChoice>('dia')
   const [index, setIndex] = useState(0)
   const [direction, setDirection] = useState(0)
   const [lang, setLang] = useState<Lang>(() => {
@@ -180,6 +190,9 @@ export function LiturgiaView({
         if (cancelled) return
         setIndex(0)
         setDirection(0)
+        // A proper Mass opens in front when it takes the day (a weekday in the
+        // general calendar); on a Sunday or solemnity it waits behind the switch.
+        setMassChoice(data?.missaPropria?.preferida ? 'propria' : 'dia')
         setState(data ? { status: 'ready', data } : { status: 'error' })
       })
       .catch(() => {
@@ -192,7 +205,26 @@ export function LiturgiaView({
 
   useEffect(() => load(), [load])
 
-  const slides = useMemo(() => (state.status === 'ready' ? buildSlides(state.data) : []), [state])
+  // The Mass on screen: its name and colour head the reader, its texts fill the
+  // slides. Normally the day's own; on a day with a proper Mass, whichever of the
+  // two is chosen — the other stays one tap away, so neither set of readings is lost.
+  const proper = state.status === 'ready' ? state.data.missaPropria : undefined
+  const mass = useMemo(() => {
+    if (state.status !== 'ready') return null
+    const { data } = state
+    return data.missaPropria && massChoice === 'propria'
+      ? { ...data.missaPropria, date: data.date }
+      : data
+  }, [state, massChoice])
+
+  const slides = useMemo(() => (mass ? buildSlides(mass) : []), [mass])
+
+  const chooseMass = (choice: MassChoice) => {
+    if (choice === massChoice) return
+    setIndex(0)
+    setDirection(0)
+    setMassChoice(choice)
+  }
 
   // Lock body scroll: this is a full-screen reader.
   useEffect(() => {
@@ -262,16 +294,16 @@ export function LiturgiaView({
           </button>
           <div className="flex-1 min-w-0 text-center">
             <p className="text-[10px] leading-none text-text-muted dark:text-text-muted-dark uppercase tracking-widest font-heading flex items-center justify-center gap-1.5">
-              {state.status === 'ready' && (
+              {mass && (
                 <span
-                  className={`inline-block w-2 h-2 rounded-full shrink-0 ${COLOR_DOT_CLASS[state.data.cor]}`}
+                  className={`inline-block w-2 h-2 rounded-full shrink-0 ${COLOR_DOT_CLASS[mass.cor]}`}
                   aria-hidden="true"
                 />
               )}
               Liturgia do Dia
             </p>
             <h1 className="font-heading text-base font-semibold text-primary dark:text-primary-light truncate mt-0.5">
-              {state.status === 'ready' ? state.data.liturgia : state.status === 'error' ? 'Indisponível' : 'Carregando…'}
+              {mass ? mass.liturgia : state.status === 'error' ? 'Indisponível' : 'Carregando…'}
             </h1>
           </div>
           <button
@@ -297,6 +329,31 @@ export function LiturgiaView({
             )}
           </motion.button>
         </div>
+        {/* Two Masses on this day (26 June): the Prelature's proper Mass and the
+            general calendar's. Same segmented look as DomainToggle. */}
+        {proper && (
+          <div className="flex gap-2 px-4 pb-2 mx-auto w-full max-w-md">
+            {(
+              [
+                ['propria', proper.nome],
+                ['dia', 'Missa do dia'],
+              ] as const
+            ).map(([choice, label]) => (
+              <button
+                key={choice}
+                onClick={() => chooseMass(choice)}
+                aria-pressed={massChoice === choice}
+                className={`flex-1 py-1.5 px-3 text-sm rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary dark:focus-visible:ring-primary-light ${
+                  massChoice === choice
+                    ? 'bg-btn dark:bg-btn-dark text-btn-text dark:text-btn-dark-text'
+                    : 'bg-surface-secondary dark:bg-surface-secondary-dark text-text-secondary dark:text-text-secondary-dark hover:bg-border dark:hover:bg-border-dark'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        )}
       </header>
 
       {/* Content */}
@@ -326,7 +383,7 @@ export function LiturgiaView({
           <>
             <AnimatePresence mode="wait" custom={direction}>
               <motion.div
-                key={`${slide.key}-${activeLang}`}
+                key={`${massChoice}-${slide.key}-${activeLang}`}
                 custom={direction}
                 variants={slideVariants}
                 initial="enter"

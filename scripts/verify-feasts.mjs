@@ -1,16 +1,24 @@
 #!/usr/bin/env node
 // Checks the feast calendar (src/data/feasts.ts) over a span of years: the movable feasts land
 // where an independent Easter table puts them, a saint's feast yields to a Sunday while a feast
-// of the Lord and a date of the Work do not, 24 December is an eve and not a feast, and
-// "tomorrow" works across the year boundary.
+// of the Lord and a date of the Work do not, 24 December is an eve and not a feast,
+// "tomorrow" works across the year boundary, and on 26 June the proper Mass of São Josemaria
+// is offered beside the day's own Mass (src/data/liturgy.ts) without replacing it.
 //
 //   node scripts/verify-feasts.mjs            assertions only
 //   node scripts/verify-feasts.mjs --list 2027   also print that year's whole calendar
 //
 // There is no unit-test runner in this repo; this script is the feast calendar's test.
 
+import fs from 'node:fs'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { addDays, format } from 'date-fns'
 import { feastsOn, liturgicalFeastOn, obraFeastsOn, OBRA_FEASTS, FEAST_RANK_LABEL } from '../src/data/feasts.ts'
+import { resolveLiturgyForDate } from '../src/data/liturgy.ts'
+import { liturgicalDay } from '../src/utils/liturgy/calendar.ts'
+
+const PROPERS_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'src', 'data', 'liturgy', 'propers')
 
 const FIRST_YEAR = 2024
 const LAST_YEAR = 2036
@@ -164,7 +172,50 @@ expectNoFeast(new Date(2028, 7, 15), 'Assumption transferred away from Tuesday 1
 expectFeast(new Date(2028, 7, 20), 'Assunção', 'solenidade')
 expectFeast(new Date(2027, 10, 7), 'Todos os Santos', 'solenidade') // 1 Nov 2027 is a Monday
 
-// --- 4. optional listing ----------------------------------------------------------------------
+// --- 4. the proper Mass of 26 June rides beside the day's Mass, never instead of it ------------
+
+// Node cannot use the Vite-only chunk thunks, so the store is read from disk (as verify-propers.mjs does).
+const chunkCache = new Map()
+const fsFetcher = async (chunkId) => {
+  if (!chunkCache.has(chunkId)) {
+    const file = path.join(PROPERS_DIR, `${chunkId}.json`)
+    chunkCache.set(chunkId, fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : undefined)
+  }
+  return chunkCache.get(chunkId)
+}
+
+for (let y = FIRST_YEAR; y <= LAST_YEAR; y++) {
+  const jun26 = new Date(y, 5, 26)
+  const engine = liturgicalDay(jun26)
+  const day = await resolveLiturgyForDate(jun26, fsFetcher)
+  const proper = day.missaPropria
+
+  // The general calendar's day is untouched: same name, same colour, and still its own readings.
+  check(day.liturgia === engine.celebration && day.cor === engine.color, `${y}-06-26: the day's own liturgy changed (${day.liturgia})`)
+  check(day.leituras.evangelho?.length > 0, `${y}-06-26: the day's own Gospel is missing`)
+  check(day.leituras.evangelho?.[0].referencia !== 'Lc 5, 1-11', `${y}-06-26: the day's Gospel was replaced by the proper one`)
+
+  check(proper?.liturgia === 'São Josemaria Escrivá, presbítero', `${y}-06-26: proper Mass missing or misnamed (${proper?.liturgia})`)
+  if (proper) {
+    const refs = ['primeiraLeitura', 'salmo', 'segundaLeitura', 'evangelho'].map((k) => proper.leituras[k]?.[0]?.referencia)
+    check(refs.join(' | ') === 'Gn 2, 4b-9. 15 | Sl 2, 7-12 | Rm 8, 14-17 | Lc 5, 1-11', `${y}-06-26: proper readings are ${refs.join(' | ')}`)
+    check(Boolean(proper.antifonas?.entrada), `${y}-06-26: proper entrance antiphon missing`)
+    check(
+      ['primeiraLeitura', 'salmo', 'segundaLeitura', 'evangelho'].every((k) => proper.leituras[k][0].textoLatim),
+      `${y}-06-26: a proper reading has no Latin`,
+    )
+    // In front on a weekday or memorial; behind the switch on a Sunday, feast or solemnity.
+    const weekday = engine.rank === 'Feria' || engine.rank === 'Memorial'
+    check(proper.preferida === weekday, `${y}-06-26 (${engine.celebration}): preferida=${proper.preferida}, engine rank ${engine.rank}`)
+  }
+
+  for (const offset of [-1, 1]) {
+    const other = await resolveLiturgyForDate(addDays(jun26, offset), fsFetcher)
+    check(other.missaPropria === undefined, `${iso(addDays(jun26, offset))}: unexpected proper Mass`)
+  }
+}
+
+// --- 5. optional listing ----------------------------------------------------------------------
 
 const listAt = process.argv.indexOf('--list')
 if (listAt !== -1) {

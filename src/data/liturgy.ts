@@ -6,11 +6,16 @@
 // LiturgyDay. `liturgia`/`cor` always come fresh from the engine (never stored — the engine is
 // already validated against the harvested oracle, see calendar.ts's header), so a day with zero
 // bundled content still renders a correct title/color with contentMatch: 'none'.
+//
+// The engine and the store follow the GENERAL calendar. A Mass of the Prelature of Opus Dei's own
+// calendar (26 June: São Josemaria) is never mixed into them: it rides beside the day's Mass as
+// `missaPropria`, so the day's own readings are always still there. See PROPER_MASSES below.
 
 import { liturgicalDay, type LiturgicalDay } from '../utils/liturgy/calendar.ts'
 import { readingsKeyVariants, propersKeyFor } from './liturgy/contentKey.ts'
 import { MANIFEST } from './liturgy/propers/manifest.ts'
 import { CHUNK_LOADERS } from './liturgy/propers/chunks.ts'
+import { obraFeastId, obraFeastsOn } from './feasts.ts'
 
 export interface LiturgyReading {
   /** Absent for the handful of non-scripture "extras" (e.g. the Christmas Vigil's traditional
@@ -55,6 +60,52 @@ export interface LiturgyDay {
    * fallback variant (e.g. other cycle) filled gaps; 'none' = calendar info
    * only, no bundled content for this identity. */
   contentMatch: 'exact' | 'partial' | 'none'
+  /** The Mass of the Prelature's own calendar that falls on this date, if any. Everything above
+   * still describes the general calendar's day. */
+  missaPropria?: LiturgyProperMass
+}
+
+/** The content of a proper Mass — the same shapes as the day's own. */
+interface ProperMassContent {
+  /** Display name, verbatim from the source: "São Josemaria Escrivá, presbítero". */
+  liturgia: string
+  antifonas?: LiturgyDay['antifonas']
+  oracoes?: LiturgyDay['oracoes']
+  leituras: LiturgyDay['leituras']
+}
+
+export interface LiturgyProperMass extends ProperMassContent {
+  /** Short name for the control that switches between the two Masses. */
+  nome: string
+  cor: LiturgyColor
+  /**
+   * Whether this Mass takes the day. True when the general calendar has only a weekday or a
+   * memorial; false when it has a Sunday, a feast or a solemnity of its own (26 June can be a
+   * Sunday, or the Sacred Heart), where the day's Mass stays in front and this one is offered
+   * beside it.
+   */
+  preferida: boolean
+}
+
+interface ProperMassSource {
+  nome: string
+  cor: LiturgyColor
+  load: () => Promise<ProperMassContent>
+}
+
+/**
+ * Masses of the Prelature's own calendar, keyed by the feast's id in ./feasts.ts — the date
+ * lives in ONE place, the feast table, and a Mass can only exist for a day that table lists.
+ * Each is a generated module of its own (see scripts/liturgy/build-sao-josemaria-mass.mjs),
+ * lazy-loaded on its day only. A plain import() of a .ts module works under Vite and Node alike.
+ */
+const PROPER_MASSES: Record<string, ProperMassSource> = {
+  [obraFeastId(6, 26)]: {
+    nome: 'São Josemaria',
+    // White: a saint who was not a martyr (Instrução Geral do Missal Romano, n. 346).
+    cor: 'Branco',
+    load: () => import('./liturgy/saoJosemariaMass.ts').then((m) => m.SAO_JOSEMARIA_MASS),
+  },
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -151,10 +202,15 @@ function isoDate(date: Date): string {
  */
 export async function resolveLiturgyForDate(date: Date, fetcher: ChunkFetcher = defaultFetcher): Promise<LiturgyDay | undefined> {
   const day = liturgicalDay(date)
+  const properSource = obraFeastsOn(date)
+    .map((feast) => PROPER_MASSES[feast.id])
+    .find((source) => source !== undefined)
 
-  const [{ entry: readings, exact: readingsExact }, propers] = await Promise.all([
+  const [{ entry: readings, exact: readingsExact }, propers, proper] = await Promise.all([
     lookupReadings(day, fetcher),
     lookupPropers(day, fetcher),
+    // A proper Mass that fails to load must not take the day's own readings down with it.
+    properSource?.load().catch(() => undefined),
   ])
 
   const hasPropers = propers !== undefined
@@ -175,5 +231,14 @@ export async function resolveLiturgyForDate(date: Date, fetcher: ChunkFetcher = 
       extras: readings?.extras,
     },
     contentMatch,
+    missaPropria:
+      properSource && proper
+        ? {
+            ...proper,
+            nome: properSource.nome,
+            cor: properSource.cor,
+            preferida: day.rank === 'Feria' || day.rank === 'Memorial',
+          }
+        : undefined,
   }
 }
