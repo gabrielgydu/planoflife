@@ -52,6 +52,7 @@ import { isSearchQuery } from '../../data/pointSearch'
 import { BOOKS } from '../../data/meditation'
 import { pointOpening } from '../../data/escriva'
 import { BookRow, PointRow } from './PointRows'
+import { IntencoesRow } from '../intencoes/IntencoesRow'
 import { useBackState } from '../../hooks/useBackNavigation'
 import { PointSearchResults, usePointSearch } from './PointSearchResults'
 import { SectionHeading } from './SectionHeading'
@@ -433,6 +434,9 @@ export function DevocionarioView() {
           {/* St. Josemaría's books sit right under Favoritos (or on top without
               favorites): three rows into 3054 points. They are books, not prayers,
               so reorder mode — which is about prayers — leaves them out. */}
+          {/* The user's prayer intentions: a list, not a prayer, so like the books
+              it stays out of reorder mode. */}
+          {!reordering && <IntencoesRow />}
           {!reordering && !hasFavorites && <EscrivaBooks />}
           {groups.map((group) => (
             <Fragment key={group.key}>

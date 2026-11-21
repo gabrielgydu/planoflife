@@ -15,6 +15,7 @@ import { PrayerReader } from './components/devocionario/PrayerReader'
 import { PrayerForm } from './components/devocionario/PrayerForm'
 import { PointBookView } from './components/devocionario/PointBookView'
 import { PointReader } from './components/devocionario/PointReader'
+import { IntencoesView } from './components/intencoes/IntencoesView'
 import { SettingsView } from './components/settings/SettingsView'
 import { PracticeList } from './components/practice/PracticeList'
 import { PracticeDetail } from './components/practice/PracticeDetail'
@@ -47,6 +48,8 @@ export function App() {
           <Route path="/settings" element={<SettingsView />} />
         </Route>
         <Route path="/devocionario/new" element={<PrayerForm />} />
+        {/* The prayer-intentions list. A static segment, so it outranks :id below. */}
+        <Route path="/devocionario/intencoes" element={<IntencoesView />} />
         <Route path="/devocionario/:id" element={<PrayerReader />} />
         <Route path="/devocionario/:id/edit" element={<PrayerForm />} />
         {/* St. Josemaría's books: Caminho, Sulco, Forja (see src/data/escriva.ts). */}
