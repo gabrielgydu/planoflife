@@ -66,6 +66,12 @@ export const JACULATORIA_TABLES = ['jaculatorias']
 // them missing.
 export const VERSE_MARK_TABLES = ['verseHighlights', 'verseNotes']
 
+// Added in sync schema 11 (the prayer-intentions list and the topics for spiritual
+// direction). Same rule again: schema-≤10 snapshots lack these keys entirely;
+// validateSyncState allows them missing.
+export const INTENTION_TABLES = ['intentionGroups', 'intentions']
+export const DIRECAO_TABLES = ['direcaoTopics']
+
 export const TABLES = [
   ...LEGACY_TABLES,
   ...MEDITATION_TABLES,
@@ -75,9 +81,11 @@ export const TABLES = [
   ...POINT_TABLES,
   ...JACULATORIA_TABLES,
   ...VERSE_MARK_TABLES,
+  ...INTENTION_TABLES,
+  ...DIRECAO_TABLES,
 ]
 
-export const SYNC_SCHEMA = 10
+export const SYNC_SCHEMA = 11
 
 export function b64(bytes) {
   return Buffer.from(bytes).toString('base64')
@@ -174,6 +182,8 @@ export function validateSyncState(state) {
     ...POINT_TABLES,
     ...JACULATORIA_TABLES,
     ...VERSE_MARK_TABLES,
+    ...INTENTION_TABLES,
+    ...DIRECAO_TABLES,
   ]) {
     if (state.data[t] !== undefined && !Array.isArray(state.data[t])) {
       throw new Error(`state.data.${t} must be an array when present`)

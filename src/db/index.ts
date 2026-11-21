@@ -15,6 +15,9 @@ import type {
   Jaculatoria,
   VerseHighlight,
   VerseNote,
+  IntentionGroup,
+  Intention,
+  DirecaoTopic,
 } from '../types'
 import { generateId } from '../utils/id'
 import { defaultPrayers } from '../data/devocionario'
@@ -837,6 +840,9 @@ export class PlanOfLifeDB extends Dexie {
   jaculatorias!: EntityTable<Jaculatoria, 'id'>
   verseHighlights!: EntityTable<VerseHighlight, 'id'>
   verseNotes!: EntityTable<VerseNote, 'id'>
+  intentionGroups!: EntityTable<IntentionGroup, 'id'>
+  intentions!: EntityTable<Intention, 'id'>
+  direcaoTopics!: EntityTable<DirecaoTopic, 'id'>
 
   constructor() {
     super('PlanOfLifeDB')
@@ -1181,6 +1187,19 @@ export class PlanOfLifeDB extends Dexie {
     // sync, so the sync schema bumps to 10 — see src/sync/types.ts and
     // scripts/sync-core.mjs.
     this.version(28).stores({ verseHighlights: 'id, book', verseNotes: 'id, book' })
+
+    // The prayer-intentions list (intentionGroups + intentions) and the topics for
+    // spiritual direction (direcaoTopics). Three bare new stores like v26–v28:
+    // nothing is seeded, so no upgrade and no reconciliation flag. All rows carry
+    // generateId() UUIDs. `groupId` is indexed because the list page loads the
+    // intentions group by group. One Dexie version for both features so the two
+    // devices need to pick up a new schema only once. All three tables sync, so
+    // the sync schema bumps to 11 — see src/sync/types.ts and scripts/sync-core.mjs.
+    this.version(29).stores({
+      intentionGroups: 'id',
+      intentions: 'id, groupId',
+      direcaoTopics: 'id',
+    })
   }
 }
 

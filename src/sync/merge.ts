@@ -141,6 +141,30 @@ export function mergeStates(
         ours.data.verseNotes ?? [],
         newerUpdatedAt,
       ),
+      // Intenções: UUID rows, one per group and one per intention. Every edit —
+      // text, pin, archive, a reorder's new sortOrder, a deletion (isDeleted,
+      // never a real delete) — bumps updatedAt, so the newer version of each row
+      // wins and intentions added on both devices all survive. `?? []` tolerates
+      // a schema-≤10 snapshot (preserve ours).
+      intentionGroups: mergeById(
+        base.data.intentionGroups ?? [],
+        ours.data.intentionGroups ?? [],
+        newerUpdatedAt,
+      ),
+      intentions: mergeById(
+        base.data.intentions ?? [],
+        ours.data.intentions ?? [],
+        newerUpdatedAt,
+      ),
+      // Direção espiritual: UUID rows, one per topic; marking a topic as
+      // discussed, reopening it, editing and deleting (isDeleted) all bump
+      // updatedAt, so the newer version of each topic wins. `?? []` tolerates a
+      // schema-≤10 snapshot (preserve ours).
+      direcaoTopics: mergeById(
+        base.data.direcaoTopics ?? [],
+        ours.data.direcaoTopics ?? [],
+        newerUpdatedAt,
+      ),
     },
     settings,
   }

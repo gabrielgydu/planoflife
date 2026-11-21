@@ -64,6 +64,9 @@ export function installMutationCapture(): void {
     db.jaculatorias,
     db.verseHighlights,
     db.verseNotes,
+    db.intentionGroups,
+    db.intentions,
+    db.direcaoTopics,
   ]
   for (const t of tables) {
     t.hook('creating', () => {

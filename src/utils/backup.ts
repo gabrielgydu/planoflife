@@ -15,6 +15,9 @@ import type {
   Jaculatoria,
   VerseHighlight,
   VerseNote,
+  IntentionGroup,
+  Intention,
+  DirecaoTopic,
 } from '../types'
 import { encryptData, decryptData } from './crypto'
 import { generateId } from './id'
@@ -53,6 +56,12 @@ export interface BackupData {
     // highlights and notes; an ABSENT array preserves the local table on import.
     verseHighlights?: VerseHighlight[]
     verseNotes?: VerseNote[]
+    // Optional, like the keys above: absent from backups exported before the
+    // intentions list and the direction topics; an ABSENT array preserves the
+    // local table on import.
+    intentionGroups?: IntentionGroup[]
+    intentions?: Intention[]
+    direcaoTopics?: DirecaoTopic[]
   }
 }
 
@@ -73,6 +82,9 @@ export async function exportBackup(): Promise<BackupData> {
     jaculatorias,
     verseHighlights,
     verseNotes,
+    intentionGroups,
+    intentions,
+    direcaoTopics,
   ] = await Promise.all([
     db.categories.toArray(),
     db.practices.toArray(),
@@ -89,6 +101,9 @@ export async function exportBackup(): Promise<BackupData> {
     db.jaculatorias.toArray(),
     db.verseHighlights.toArray(),
     db.verseNotes.toArray(),
+    db.intentionGroups.toArray(),
+    db.intentions.toArray(),
+    db.direcaoTopics.toArray(),
   ])
 
   return {
@@ -110,6 +125,9 @@ export async function exportBackup(): Promise<BackupData> {
       jaculatorias,
       verseHighlights,
       verseNotes,
+      intentionGroups,
+      intentions,
+      direcaoTopics,
     },
   }
 }
@@ -137,6 +155,9 @@ export async function importBackup(backup: BackupData): Promise<void> {
       db.jaculatorias,
       db.verseHighlights,
       db.verseNotes,
+      db.intentionGroups,
+      db.intentions,
+      db.direcaoTopics,
     ],
     async () => {
       const d = backup.data
@@ -161,6 +182,9 @@ export async function importBackup(backup: BackupData): Promise<void> {
         replace(db.jaculatorias, d.jaculatorias),
         replace(db.verseHighlights, d.verseHighlights),
         replace(db.verseNotes, d.verseNotes),
+        replace(db.intentionGroups, d.intentionGroups),
+        replace(db.intentions, d.intentions),
+        replace(db.direcaoTopics, d.direcaoTopics),
       ])
     }
   )

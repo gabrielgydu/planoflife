@@ -14,6 +14,9 @@ import type {
   Jaculatoria,
   VerseHighlight,
   VerseNote,
+  IntentionGroup,
+  Intention,
+  DirecaoTopic,
 } from '../types'
 
 // Bump whenever SyncState gains or drops tables. v2 = career tables (Dexie v7).
@@ -23,7 +26,8 @@ import type {
 // the new snapshot instead of pushing their career rows back into the cloud.
 // v8 = pointFavorites (Dexie v26). v9 = jaculatorias (Dexie v27).
 // v10 = verseHighlights + verseNotes (Dexie v28).
-export const SYNC_SCHEMA = 10
+// v11 = intentionGroups + intentions + direcaoTopics (Dexie v29).
+export const SYNC_SCHEMA = 11
 
 /** The decrypted payload that travels to/from the Worker (mirrors scripts/sync-core.mjs). */
 export interface SyncState {
@@ -66,6 +70,12 @@ export interface SyncState {
     // PRESERVE the local highlights and notes, never clear them.
     verseHighlights: VerseHighlight[]
     verseNotes: VerseNote[]
+    // The prayer-intentions list and the topics for spiritual direction (schema
+    // 11). Same "missing key means older client, no opinion" rule again — a
+    // schema-≤10 snapshot must PRESERVE the local rows, never clear them.
+    intentionGroups: IntentionGroup[]
+    intentions: Intention[]
+    direcaoTopics: DirecaoTopic[]
   }
   settings: Record<string, string>
 }
@@ -101,6 +111,9 @@ export const SYNC_TABLES = [
   'jaculatorias',
   'verseHighlights',
   'verseNotes',
+  'intentionGroups',
+  'intentions',
+  'direcaoTopics',
 ] as const
 
 /** Cloud snapshot was produced by a NEWER app than this one. */

@@ -21,6 +21,9 @@ const ALL_TABLES = [
   db.jaculatorias,
   db.verseHighlights,
   db.verseNotes,
+  db.intentionGroups,
+  db.intentions,
+  db.direcaoTopics,
 ]
 
 /** Tables that are NEVER seeded — non-empty here means real user data exists. */
@@ -35,6 +38,9 @@ export async function hasUserData(): Promise<boolean> {
     db.jaculatorias.count(),
     db.verseHighlights.count(),
     db.verseNotes.count(),
+    db.intentionGroups.count(),
+    db.intentions.count(),
+    db.direcaoTopics.count(),
   ])
   return counts.some((n) => n > 0)
 }
@@ -57,6 +63,9 @@ export async function snapshotLocal(): Promise<SyncState> {
     jaculatorias,
     verseHighlights,
     verseNotes,
+    intentionGroups,
+    intentions,
+    direcaoTopics,
   ] = await Promise.all([
     db.categories.toArray(),
     db.practices.toArray(),
@@ -73,6 +82,9 @@ export async function snapshotLocal(): Promise<SyncState> {
     db.jaculatorias.toArray(),
     db.verseHighlights.toArray(),
     db.verseNotes.toArray(),
+    db.intentionGroups.toArray(),
+    db.intentions.toArray(),
+    db.direcaoTopics.toArray(),
   ])
   return {
     schema: SYNC_SCHEMA,
@@ -92,6 +104,9 @@ export async function snapshotLocal(): Promise<SyncState> {
       jaculatorias,
       verseHighlights,
       verseNotes,
+      intentionGroups,
+      intentions,
+      direcaoTopics,
     },
     settings: collectSettings(),
   }
@@ -140,6 +155,9 @@ async function clearAndBulkAdd(state: SyncState): Promise<boolean> {
     replace(db.jaculatorias, d.jaculatorias),
     replace(db.verseHighlights, d.verseHighlights),
     replace(db.verseNotes, d.verseNotes),
+    replace(db.intentionGroups, d.intentionGroups),
+    replace(db.intentions, d.intentions),
+    replace(db.direcaoTopics, d.direcaoTopics),
   ])
   return preserved
 }

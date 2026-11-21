@@ -273,3 +273,53 @@ export interface VerseNote {
   createdAt: string
   updatedAt: string
 }
+
+// --- Intenções -------------------------------------------------------------------
+//
+// The user's list of people and intentions to pray for, in groups he creates.
+// Personal content: it lives only in the user's own synced data and backups, never
+// in the public bundle. Nothing is seeded.
+
+// A group of intentions ("Vocações", "Pedidos"). Deleting keeps the row with
+// isDeleted true, the same no-tombstone rule as Jaculatoria. Synced (schema 11).
+export interface IntentionGroup {
+  id: string // generateId() UUID
+  name: string
+  sortOrder: number // group order on the list page
+  isDeleted: boolean
+  createdAt: string
+  updatedAt: string
+}
+
+// One intention: free text inside a group. One row per intention (not a group row
+// with a nested array) so edits made on two devices merge per intention. Pinned
+// intentions come up every day; the rest rotate (see src/data/intentions.ts).
+// Synced (schema 11).
+export interface Intention {
+  id: string // generateId() UUID
+  groupId: string
+  text: string
+  isPinned: boolean // comes up every day
+  isArchived: boolean
+  sortOrder: number // order within its group
+  isDeleted: boolean
+  createdAt: string
+  updatedAt: string
+}
+
+// --- Direção espiritual ----------------------------------------------------------
+//
+// Topics to bring to spiritual direction. One row per topic: a topic stays open
+// (discussedOn null) until it is marked as talked about, so what wasn't reached
+// carries over by itself, and "the topics marked on one date" is the record of
+// that direction. The counsel received is deliberately not kept in the app.
+// Personal content: synced data and backups only. Deleting keeps the row with
+// isDeleted true (no-tombstone rule). Synced (schema 11).
+export interface DirecaoTopic {
+  id: string // generateId() UUID
+  text: string // the topic as written; plain text
+  discussedOn: string | null // YYYY-MM-DD of the direction it was discussed in; null = open
+  isDeleted: boolean
+  createdAt: string
+  updatedAt: string
+}
