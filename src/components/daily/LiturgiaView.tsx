@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useMemo } from 'react'
-import { motion, AnimatePresence, type PanInfo } from 'motion/react'
+import { motion, AnimatePresence, useDragControls, type PanInfo } from 'motion/react'
 import { X, Check, ChevronLeft, ChevronRight, AlertCircle, HeartHandshake } from 'lucide-react'
 import { isSaturday } from 'date-fns'
 import { MarkdownRenderer } from '../shared/MarkdownRenderer'
@@ -265,6 +265,18 @@ export function LiturgiaView({
     return () => window.removeEventListener('keydown', onKey)
   }, [goPrev, goNext, intentionsView])
 
+  // The swipe starts from our own pointerdown instead of motion's drag listener,
+  // because that listener also sets user-select: none on the slide and the
+  // readings could not be selected or copied (same fix as MeditationView). A mouse
+  // drag selects text (desktop has the arrows and keys); a touch swipes unless a
+  // selection is up — that touch is the one dismissing it.
+  const dragControls = useDragControls()
+  const startSwipe = (e: React.PointerEvent) => {
+    if (e.pointerType === 'mouse') return
+    if (window.getSelection()?.isCollapsed === false) return
+    dragControls.start(e)
+  }
+
   const handleDragEnd = (_: unknown, info: PanInfo) => {
     const { offset, velocity } = info
     if (offset.x < -SWIPE_THRESHOLD || velocity.x < -VELOCITY_THRESHOLD) goNext()
@@ -394,6 +406,9 @@ export function LiturgiaView({
                 exit="exit"
                 transition={{ duration: 0.25, ease: 'easeInOut' }}
                 drag="x"
+                dragListener={false}
+                dragControls={dragControls}
+                onPointerDown={startSwipe}
                 dragDirectionLock
                 dragConstraints={{ left: 0, right: 0 }}
                 dragElastic={0.15}
