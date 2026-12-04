@@ -21,6 +21,7 @@ export const SYNCED_SETTING_KEYS = [
   'settings-daily-view-mode',
   'settings-collapsed-categories',
   'settings-novena-start',
+  'settings-novena-intention',
   'settings-intentions-per-day',
 ] as const
 

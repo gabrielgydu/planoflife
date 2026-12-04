@@ -16,7 +16,7 @@ import {
   NOVENA_TRABALHO_BUNDLED_ID,
 } from '../../data/novena'
 import { resolveAngelusReaderText } from '../../data/angelus'
-import { useNovenaStart } from '../../hooks/useSettings'
+import { useNovenaIntention, useNovenaStart } from '../../hooks/useSettings'
 import { isLifestyle } from '../../utils/domain'
 import { getToday } from '../../utils/dates'
 import type { Practice, Category } from '../../types'
@@ -73,6 +73,7 @@ export function PracticeReader({
   // Only the SETTER: the run's start date already arrives as the `novenaStart`
   // prop (same synced setting), so there is one source of truth for it here.
   const { setStart: setNovenaStart } = useNovenaStart()
+  const [novenaIntention] = useNovenaIntention()
   const [lang, setLang] = useState<Lang>(() => {
     const saved = localStorage.getItem(LANG_KEY)
     return saved === 'la' ? 'la' : 'pt'
@@ -140,7 +141,7 @@ export function PracticeReader({
   // else is a plain bundled-text lookup.
   const bundledText =
     resolveAngelusReaderText(practice, viewDate) ??
-    resolveNovenaReaderText(practice, viewDate, novenaStart) ??
+    resolveNovenaReaderText(practice, viewDate, novenaStart, novenaIntention) ??
     getBundledText(practice.bundledTextId)
   // A prayer-linked practice never also carries a bundled text; the bundled one
   // wins if both are somehow present.

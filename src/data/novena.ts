@@ -27,7 +27,22 @@ export const NOVENA_TRABALHO_WINDOW = {
   endDay: 25,
 } as const
 
-const OPENING_PRAYER =
+/**
+ * Which of each day's two intentions is being prayed: A — to find work, B — to
+ * do one's work well. Chosen in Configurações; with none chosen the reader shows
+ * both, as the booklet does.
+ */
+export type NovenaIntention = 'A' | 'B'
+
+export const NOVENA_INTENTION_LABELS: Record<NovenaIntention, string> = {
+  A: 'Para encontrar trabalho',
+  B: 'Para fazer um bom trabalho',
+}
+
+// The prayer up to the point where the favour is asked. With an intention
+// chosen, that day's intention is placed right here, so it is read at the moment
+// it is asked for instead of scrolled back to.
+const PRAYER_UP_TO_PETITION =
   'Ó Deus, que por mediação da Santíssima Virgem Maria, concedestes inumeráveis ' +
   'graças a São Josemaria, sacerdote, escolhendo-o como instrumento fidelíssimo ' +
   'para fundar o Opus Dei, caminho de santificação no trabalho profissional e no ' +
@@ -35,8 +50,9 @@ const OPENING_PRAYER =
   'converter todos os momentos e circunstâncias da minha vida em ocasião de Vos ' +
   'amar, e de servir com alegria e com simplicidade a Igreja, o Romano Pontífice e ' +
   'as almas, iluminando os caminhos da terra com o resplendor da fé e do amor. ' +
-  'Concedei-me por intercessão de São Josemaria o favor que vos peço… *(peça-se)*. ' +
-  'Assim seja.'
+  'Concedei-me por intercessão de São Josemaria o favor que vos peço…'
+
+const OPENING_PRAYER = `${PRAYER_UP_TO_PETITION} *(peça-se)*. Assim seja.`
 
 interface Reflection {
   quote: string
@@ -370,15 +386,35 @@ export function isPracticeVisibleOn(
   )
 }
 
-function dayMarkdown(d: NovenaDay, dateLabel: string): string {
+function dayMarkdown(
+  d: NovenaDay,
+  dateLabel: string,
+  intention: NovenaIntention | null
+): string {
   const reflections = d.reflections
     .map((r) => `*${r.quote}*\n— ${r.source}`)
     .join('\n\n')
-  return [
+  const heading = [
     `## ${d.ordinal} dia — ${dateLabel}`,
     `### ${d.theme}`,
     '*Palavras de São Josemaria Escrivá*',
     reflections,
+  ]
+  // One intention chosen: only that one, inside the prayer where the favour is
+  // asked — the text reads straight through, top to bottom.
+  if (intention) {
+    return [
+      ...heading,
+      '---',
+      '**Oração a São Josemaria**',
+      PRAYER_UP_TO_PETITION,
+      `*${intention === 'A' ? d.intentionA : d.intentionB}*`,
+      'Assim seja.',
+      '*Pai-nosso, Ave-Maria, Glória.*',
+    ].join('\n\n')
+  }
+  return [
+    ...heading,
     '**Intenções**',
     '*A — para encontrar trabalho · B — para fazer um bom trabalho*',
     `**A.** ${d.intentionA}`,
@@ -395,12 +431,14 @@ function dayMarkdown(d: NovenaDay, dateLabel: string): string {
  * viewing date — returns null for any non-novena practice (the caller then
  * falls back to the ordinary bundled-text lookup). Outside the window it
  * defaults to the first day so the reader is never blank (it is not normally
- * reachable then, since the practice is hidden out of window).
+ * reachable then, since the practice is hidden out of window). `intention`
+ * narrows the day to one of its two intentions, placed inside the prayer.
  */
 export function resolveNovenaReaderText(
   practice: Pick<Practice, 'bundledTextId'>,
   date: Date,
-  startISO?: string | null
+  startISO?: string | null,
+  intention: NovenaIntention | null = null
 ): BundledText | null {
   if (practice.bundledTextId !== NOVENA_TRABALHO_BUNDLED_ID) return null
   const i = novenaDayIndex(date, startISO)
@@ -414,7 +452,7 @@ export function resolveNovenaReaderText(
     id: NOVENA_TRABALHO_BUNDLED_ID,
     title: { pt: NOVENA_TRABALHO_NAME },
     hasImage: false,
-    texts: { pt: dayMarkdown(day, dateLabel) },
+    texts: { pt: dayMarkdown(day, dateLabel, intention) },
   }
 }
 

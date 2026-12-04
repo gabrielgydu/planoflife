@@ -1,8 +1,8 @@
 import { Link } from 'react-router'
-import { ClipboardList, FolderOpen, Download, FileText, ChevronRight, Calendar, Sun, Moon, Circle, Sparkles, type LucideIcon } from 'lucide-react'
+import { ClipboardList, FolderOpen, Download, FileText, ChevronRight, Calendar, Sun, Moon, Circle, Sparkles, Check, type LucideIcon } from 'lucide-react'
 import { useThemeMode, type ThemeMode } from '../../hooks/useThemeMode'
-import { useIndividualReasons, usePracticeFontSize, useUIFontSize, useNovenaStart, type FontSizeLevel } from '../../hooks/useSettings'
-import { manualNovenaDayIndex, NOVENA_LENGTH } from '../../data/novena'
+import { useIndividualReasons, usePracticeFontSize, useUIFontSize, useNovenaStart, useNovenaIntention, type FontSizeLevel } from '../../hooks/useSettings'
+import { manualNovenaDayIndex, NOVENA_LENGTH, NOVENA_INTENTION_LABELS, type NovenaIntention } from '../../data/novena'
 import { getToday, getTodayStr, formatDateShort, parseDate } from '../../utils/dates'
 import { SyncSettingsSection } from '../sync/SyncSettingsSection'
 
@@ -28,6 +28,13 @@ const fontSizeOptions: { key: FontSizeLevel; label: string }[] = [
   { key: 'large', label: 'Grande' },
 ]
 
+// null = no choice: the reader keeps both intentions in their own section.
+const novenaIntentionOptions: { key: NovenaIntention | null; label: string }[] = [
+  { key: 'A', label: NOVENA_INTENTION_LABELS.A },
+  { key: 'B', label: NOVENA_INTENTION_LABELS.B },
+  { key: null, label: 'Mostrar as duas' },
+]
+
 export function SettingsView() {
   const [themeMode, setThemeMode] = useThemeMode()
   const [individualReasons, setIndividualReasons] = useIndividualReasons()
@@ -39,6 +46,7 @@ export function SettingsView() {
   const { start: novenaStart, setStart: setNovenaStart } = useNovenaStart()
   const novenaDayIndex = manualNovenaDayIndex(novenaStart, getToday())
   const novenaRunning = novenaDayIndex !== null
+  const [novenaIntention, setNovenaIntention] = useNovenaIntention()
 
   return (
     <div className="min-h-full">
@@ -166,6 +174,35 @@ export function SettingsView() {
                   Começa hoje e aparece na lista diária durante nove dias.
                 </p>
               )}
+            </div>
+            {/* Which of each day's two intentions to pray. Valid for the June
+                novena too, so it shows whether or not a manual run is on. */}
+            <div>
+              <div className="text-xs text-text-muted dark:text-text-muted-dark mb-2">
+                Intenção — mostrada dentro da oração
+              </div>
+              {/* Outlined + check, not filled: a filled row would read as one
+                  more action button next to "Iniciar novena hoje". */}
+              <div className="flex flex-col gap-1.5">
+                {novenaIntentionOptions.map((opt) => {
+                  const selected = novenaIntention === opt.key
+                  return (
+                    <button
+                      key={opt.key ?? 'both'}
+                      onClick={() => setNovenaIntention(opt.key)}
+                      aria-pressed={selected}
+                      className={`w-full flex items-center justify-between gap-2 py-2.5 px-3 text-sm text-left rounded-lg border transition-colors ${
+                        selected
+                          ? 'border-text-primary dark:border-text-primary-dark bg-surface-card dark:bg-surface-card-dark text-text-primary dark:text-text-primary-dark font-medium'
+                          : 'border-border dark:border-border-dark text-text-secondary dark:text-text-secondary-dark hover:bg-border/40 dark:hover:bg-border-dark/40'
+                      }`}
+                    >
+                      {opt.label}
+                      {selected && <Check className="w-4 h-4 shrink-0" strokeWidth={2.5} />}
+                    </button>
+                  )
+                })}
+              </div>
             </div>
             {novenaRunning ? (
               <button

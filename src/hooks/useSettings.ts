@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import { onSettingsChanged, setSyncedSetting } from '../sync/settingsBus'
+import type { NovenaIntention } from '../data/novena'
 
 const INDIVIDUAL_REASONS_KEY = 'settings-individual-reasons'
 
@@ -136,6 +137,34 @@ export function useNovenaStart(): {
   }
 
   return { start, setStart }
+}
+
+const NOVENA_INTENTION_KEY = 'settings-novena-intention'
+
+function readNovenaIntention(): NovenaIntention | null {
+  const v = localStorage.getItem(NOVENA_INTENTION_KEY)
+  return v === 'A' || v === 'B' ? v : null
+}
+
+/**
+ * Which of each novena day's two intentions to show (A — to find work, B — to
+ * work well), or null for both. Synced, so the choice follows the run onto the
+ * other device; '' (not removal) is how "both" propagates, as with the start.
+ */
+export function useNovenaIntention(): [
+  NovenaIntention | null,
+  (value: NovenaIntention | null) => void,
+] {
+  const [intention, setIntentionState] = useState<NovenaIntention | null>(readNovenaIntention)
+
+  useEffect(() => onSettingsChanged(() => setIntentionState(readNovenaIntention())), [])
+
+  const setIntention = (value: NovenaIntention | null) => {
+    setSyncedSetting(NOVENA_INTENTION_KEY, value ?? '')
+    setIntentionState(value)
+  }
+
+  return [intention, setIntention]
 }
 
 const PRACTICE_FONT_SIZE_KEY = 'settings-practice-font-size'
