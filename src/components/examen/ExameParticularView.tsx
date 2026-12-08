@@ -159,7 +159,7 @@ export function ExameParticularView({
       className="fixed inset-0 z-50 flex flex-col bg-surface dark:bg-surface-dark"
     >
       {/* Header */}
-      <header className="shrink-0 border-b border-border/30 dark:border-border-dark/30">
+      <header className="shrink-0 border-b border-border/30 dark:border-border-dark/30 pt-[var(--safe-area-top)]">
         <div className="flex items-center px-4 h-14 mx-auto w-full max-w-2xl">
           <button
             onClick={onClose}
@@ -193,7 +193,7 @@ export function ExameParticularView({
 
       {/* Content */}
       <div className="flex-1 overflow-y-auto">
-        <div className="p-4 space-y-6 mx-auto w-full max-w-2xl">
+        <div className="p-4 pb-[calc(1rem+var(--safe-area-bottom))] space-y-6 mx-auto w-full max-w-2xl">
           <p className="text-xs text-text-muted dark:text-text-muted-dark uppercase tracking-widest font-heading">
             Ao meio-dia
           </p>

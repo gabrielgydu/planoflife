@@ -227,7 +227,7 @@ export function PracticeReader({
       className="fixed inset-0 z-50 flex flex-col bg-surface dark:bg-surface-dark"
     >
       {/* Header */}
-      <header className="shrink-0 border-b border-border/30 dark:border-border-dark/30">
+      <header className="shrink-0 border-b border-border/30 dark:border-border-dark/30 pt-[var(--safe-area-top)]">
         <div className="flex items-center px-4 h-14 mx-auto w-full max-w-2xl">
           <button
             onClick={onClose}
@@ -374,7 +374,7 @@ export function PracticeReader({
       </div>
 
       {/* Footer */}
-      <footer className="shrink-0 border-t border-border/30 dark:border-border-dark/30">
+      <footer className="shrink-0 border-t border-border/30 dark:border-border-dark/30 pb-[var(--safe-area-bottom)]">
         <div className="flex items-center px-4 h-12 mx-auto w-full max-w-2xl">
           <div className="flex items-center gap-1.5 min-w-0 flex-1">
             <CategoryIcon name={category.emoji} className="w-4 h-4 text-text-secondary dark:text-text-secondary-dark shrink-0" />
