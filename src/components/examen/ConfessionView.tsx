@@ -7,6 +7,14 @@ import { Spinner } from '../shared/Spinner'
 import { EmptyState } from '../shared/EmptyState'
 import { ConfirmDialog } from '../shared/ConfirmDialog'
 
+/** Said at the start and end of confession; always shown at the top. */
+const CONFESSION_FORMULAS = [
+  'Pax!',
+  'Domine, tu omnia nosti, tu scis quia amo Te.',
+  'Domine Jesu Christe Filii Dei, miserere mei, peccatoris.',
+  'Senhor Jesus Cristo, filho de Deus, tende piedade de mim, pecador.',
+]
+
 export function ConfessionView() {
   const navigate = useNavigate()
   const { entries, entriesByDate, isLoading, markAsConfessed } = useUnconfessedEntries()
@@ -41,6 +49,16 @@ export function ConfessionView() {
           <div className="w-10" />
         </div>
       </header>
+
+      <div className="px-4 pt-4 mx-auto w-full max-w-2xl">
+        <div className="p-4 bg-surface-card dark:bg-surface-card-dark rounded-lg border border-border dark:border-border-dark space-y-2">
+          {CONFESSION_FORMULAS.map((line) => (
+            <p key={line} className="font-bold text-text-primary dark:text-text-primary-dark">
+              {line}
+            </p>
+          ))}
+        </div>
+      </div>
 
       {entries.length === 0 ? (
         <EmptyState icon={Sparkles} message="Nenhum item pendente para confissão" />
