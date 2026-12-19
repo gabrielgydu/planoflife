@@ -167,6 +167,31 @@ export function useNovenaIntention(): [
   return [intention, setIntention]
 }
 
+const CONFESSION_ACCUSATION_KEY = 'settings-confession-accusation'
+
+function readConfessionAccusation(): string {
+  return localStorage.getItem(CONFESSION_ACCUSATION_KEY) ?? ''
+}
+
+/**
+ * The user's own words for closing the accusation in confession (said before the
+ * act of contrition). Synced; '' means "use the default formula", and is how a
+ * reset propagates, as with the novena settings. Personal text lives only in the
+ * user's synced data, never in the (public) repo.
+ */
+export function useConfessionAccusation(): [string, (value: string) => void] {
+  const [text, setTextState] = useState(readConfessionAccusation)
+
+  useEffect(() => onSettingsChanged(() => setTextState(readConfessionAccusation())), [])
+
+  const setText = (value: string) => {
+    setSyncedSetting(CONFESSION_ACCUSATION_KEY, value)
+    setTextState(value)
+  }
+
+  return [text, setText]
+}
+
 const PRACTICE_FONT_SIZE_KEY = 'settings-practice-font-size'
 const UI_FONT_SIZE_KEY = 'settings-ui-font-size'
 

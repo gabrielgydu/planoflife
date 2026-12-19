@@ -23,6 +23,7 @@ export const SYNCED_SETTING_KEYS = [
   'settings-novena-start',
   'settings-novena-intention',
   'settings-intentions-per-day',
+  'settings-confession-accusation',
 ] as const
 
 // Two distinct events, on purpose:

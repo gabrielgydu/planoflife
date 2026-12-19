@@ -1,19 +1,96 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
-import { ChevronLeft, Check, Sparkles } from 'lucide-react'
+import { ChevronLeft, Check, Pencil, Sparkles } from 'lucide-react'
 import { useUnconfessedEntries } from '../../hooks/useExamen'
+import { useConfessionAccusation } from '../../hooks/useSettings'
 import { formatDateShort, parseDate, formatDate, getToday } from '../../utils/dates'
 import { Spinner } from '../shared/Spinner'
 import { EmptyState } from '../shared/EmptyState'
 import { ConfirmDialog } from '../shared/ConfirmDialog'
 
-/** Said at the start and end of confession; always shown at the top. */
-const CONFESSION_FORMULAS = [
-  'Pax!',
-  'Domine, tu omnia nosti, tu scis quia amo Te.',
-  'Domine Jesu Christe Filii Dei, miserere mei, peccatoris.',
-  'Senhor Jesus Cristo, filho de Deus, tende piedade de mim, pecador.',
+/** Said at the start of confession, shown above the items. */
+const OPENING_FORMULAS = ['Pax!', 'Domine, tu omnia nosti, tu scis quia amo Te.']
+
+/** The act of contrition, shown after the items and the accusation. */
+const ACT_OF_CONTRITION = [
+  'Domine Iesu Christe, Fili Dei, miserere mei, peccatoris.',
+  'Senhor Jesus, Filho de Deus, tende piedade de mim, que sou um pecador.',
 ]
+
+/** Closes the accusation until the user writes their own (useConfessionAccusation). */
+const DEFAULT_ACCUSATION =
+  'Acuso-me destes pecados e de todos os de minha vida passada. Deles peço perdão a Deus, e a vós, Padre, a penitência e a absolvição.'
+
+const CARD =
+  'p-4 bg-surface-card dark:bg-surface-card-dark rounded-lg border border-border dark:border-border-dark'
+const FORMULA = 'font-bold text-text-primary dark:text-text-primary-dark'
+
+function FormulaCard({ lines }: { lines: string[] }) {
+  return (
+    <div className={`${CARD} space-y-2`}>
+      {lines.map((line) => (
+        <p key={line} className={FORMULA}>
+          {line}
+        </p>
+      ))}
+    </div>
+  )
+}
+
+function AccusationCard() {
+  const [saved, setSaved] = useConfessionAccusation()
+  const [draft, setDraft] = useState<string | null>(null)
+  const text = saved.trim() || DEFAULT_ACCUSATION
+
+  if (draft !== null) {
+    const save = () => {
+      // Empty brings the default formula back.
+      setSaved(draft.trim())
+      setDraft(null)
+    }
+    return (
+      <div className={`${CARD} space-y-3`}>
+        <textarea
+          value={draft}
+          onChange={(e) => setDraft(e.target.value)}
+          placeholder={DEFAULT_ACCUSATION}
+          className="w-full h-40 px-4 py-3 bg-surface-secondary dark:bg-surface-dark border border-border dark:border-border-dark rounded-lg text-text-primary dark:text-text-primary-dark resize-none focus:outline-none focus:ring-2 focus:ring-primary/50 dark:focus:ring-ring-dark/30"
+          autoFocus
+        />
+        <p className="text-xs text-text-muted dark:text-text-muted-dark">
+          Deixe em branco para voltar ao texto padrão.
+        </p>
+        <div className="flex gap-3">
+          <button
+            onClick={() => setDraft(null)}
+            className="flex-1 py-3 text-sm font-medium text-text-secondary dark:text-text-secondary-dark bg-surface-secondary dark:bg-surface-secondary-dark rounded-lg"
+          >
+            Cancelar
+          </button>
+          <button
+            onClick={save}
+            className="flex-1 py-3 text-sm font-medium text-btn-text dark:text-btn-dark-text bg-btn dark:bg-btn-dark rounded-lg"
+          >
+            Salvar
+          </button>
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <div className={`${CARD} flex items-start gap-2`}>
+      <p className={`flex-1 min-w-0 whitespace-pre-line ${FORMULA}`}>{text}</p>
+      <button
+        onClick={() => setDraft(text)}
+        className="p-1.5 -mr-1.5 -mt-1 text-text-muted hover:text-text-secondary dark:hover:text-text-secondary-dark transition-colors"
+        aria-label="Editar acusação"
+      >
+        <Pencil className="w-4 h-4" />
+      </button>
+    </div>
+  )
+}
 
 export function ConfessionView() {
   const navigate = useNavigate()
@@ -50,45 +127,44 @@ export function ConfessionView() {
         </div>
       </header>
 
-      <div className="px-4 pt-4 mx-auto w-full max-w-2xl">
-        <div className="p-4 bg-surface-card dark:bg-surface-card-dark rounded-lg border border-border dark:border-border-dark space-y-2">
-          {CONFESSION_FORMULAS.map((line) => (
-            <p key={line} className="font-bold text-text-primary dark:text-text-primary-dark">
-              {line}
-            </p>
-          ))}
+      <div className="p-4 space-y-8 mx-auto w-full max-w-2xl">
+        <FormulaCard lines={OPENING_FORMULAS} />
+
+        {entries.length === 0 ? (
+          <EmptyState icon={Sparkles} message="Nenhum item pendente para confissão" />
+        ) : (
+          sortedDates.map((date) => {
+            const dateEntries = entriesByDate.get(date) ?? []
+            return (
+              <section key={date}>
+                <h3 className="font-heading text-xs font-medium text-text-muted dark:text-text-muted-dark uppercase tracking-widest mb-2">
+                  {formatDateShort(parseDate(date))}
+                </h3>
+                <div className="space-y-2">
+                  {dateEntries.map((entry) => (
+                    <div
+                      key={entry.id}
+                      className="p-3 bg-surface-card dark:bg-surface-card-dark rounded-lg border border-border dark:border-border-dark border-l-[3px] border-l-[#9B6B6B]"
+                    >
+                      <p className="text-sm text-text-primary dark:text-text-primary-dark whitespace-pre-wrap">
+                        {entry.text}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            )
+          })
+        )}
+
+        <div className="space-y-3">
+          <AccusationCard />
+          <FormulaCard lines={ACT_OF_CONTRITION} />
         </div>
       </div>
 
-      {entries.length === 0 ? (
-        <EmptyState icon={Sparkles} message="Nenhum item pendente para confissão" />
-      ) : (
+      {entries.length > 0 && (
         <>
-          <div className="p-4 space-y-8 mx-auto w-full max-w-2xl">
-            {sortedDates.map((date) => {
-              const dateEntries = entriesByDate.get(date) ?? []
-              return (
-                <section key={date}>
-                  <h3 className="font-heading text-xs font-medium text-text-muted dark:text-text-muted-dark uppercase tracking-widest mb-2">
-                    {formatDateShort(parseDate(date))}
-                  </h3>
-                  <div className="space-y-2">
-                    {dateEntries.map((entry) => (
-                      <div
-                        key={entry.id}
-                        className="p-3 bg-surface-card dark:bg-surface-card-dark rounded-lg border border-border dark:border-border-dark border-l-[3px] border-l-[#9B6B6B]"
-                      >
-                        <p className="text-sm text-text-primary dark:text-text-primary-dark whitespace-pre-wrap">
-                          {entry.text}
-                        </p>
-                      </div>
-                    ))}
-                  </div>
-                </section>
-              )
-            })}
-          </div>
-
           <div className="sticky bottom-0 p-4 bg-surface-card/95 dark:bg-surface-card-dark/95 backdrop-blur-sm border-t border-border dark:border-border-dark">
             <div className="mx-auto w-full max-w-2xl">
               <button
