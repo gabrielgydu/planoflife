@@ -251,6 +251,20 @@ body {
   margin-bottom: 0;
 }
 
+/* What the audio is reading: a verse, or a chapter's heading. The attribute is set by
+   useNtAudio. Nothing here may change the layout, because the reader's place is kept by
+   verse positions; the shadow only lets the tint breathe past the text. */
+.nt-text [data-audio-now] {
+  --audio-now: color-mix(in srgb, var(--color-text-primary) 7%, transparent);
+  background-color: var(--audio-now);
+  box-shadow: 0 0 0 0.25em var(--audio-now);
+  border-radius: 0.1em;
+}
+
+:is(.dark, .black) .nt-text [data-audio-now] {
+  --audio-now: color-mix(in srgb, var(--color-text-primary-dark) 13%, transparent);
+}
+
 /* The second line under a verse in the interlinear modes: whichever language is not
    leading. Set back so the eye reads one column and consults the other. */
 .nt-sub {

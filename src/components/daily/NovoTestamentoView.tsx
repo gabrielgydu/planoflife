@@ -4,7 +4,9 @@ import { X, Check, ChevronLeft, ChevronRight, ChevronDown } from 'lucide-react'
 import { Spinner } from '../shared/Spinner'
 import { NtBookPicker } from './NtBookPicker'
 import { ReadingTimer } from './ReadingTimer'
+import { NtAudioButton } from './NtAudioButton'
 import { useReadingPosition } from '../../hooks/useReadingPosition'
+import { ntSaveDelay, useNtAudio } from '../../hooks/useNtAudio'
 import { NT_READING_ID, NT_TIMER_KEY, NT_TIMER_MS } from '../../data/novoTestamento'
 import { NT_BOOKS, NT_FIRST_BOOK, getNtBook, nextNtBook, prevNtBook } from '../../data/nt/books'
 import { loadNtBook, chapterNumbers, clampToBook, type NtBookText } from '../../data/nt'
@@ -159,7 +161,7 @@ export function NovoTestamentoView({
     }
   }, [])
 
-  const scrollToVerse = useCallback((chapter: number, verse: number) => {
+  const scrollToVerse = useCallback((chapter: number, verse: number, smooth = false) => {
     const container = scrollRef.current
     if (!container) return
     // Landing on a chapter's first verse should show the "CAPÍTULO N" marker above
@@ -171,7 +173,7 @@ export function NovoTestamentoView({
     if (!el) return
     restoringUntilRef.current = Date.now() + RESTORE_SETTLE_MS
     const delta = el.getBoundingClientRect().top - container.getBoundingClientRect().top
-    container.scrollTop += delta - ANCHOR_OFFSET_PX
+    container.scrollBy({ top: delta - ANCHOR_OFFSET_PX, behavior: smooth ? 'smooth' : 'auto' })
   }, [])
 
   // Restore the anchor after the text for a book (or a language mode) renders.
@@ -260,7 +262,7 @@ export function NovoTestamentoView({
     // closed (the unmount flush), so a device that was simply left open never
     // pushed the new position.
     if (saveTimerRef.current) clearTimeout(saveTimerRef.current)
-    const delay = Math.max(SAVE_DEBOUNCE_MS, restoringUntilRef.current - Date.now() + 50)
+    const delay = Math.max(ntSaveDelay(SAVE_DEBOUNCE_MS), restoringUntilRef.current - Date.now() + 50)
     saveTimerRef.current = setTimeout(() => {
       void save(bookKey, current.chapter, current.verse)
     }, delay)
@@ -366,6 +368,29 @@ export function NovoTestamentoView({
   const handleTimerFinish = useCallback(() => {
     if (!isCompleted(practiceId)) onTogglePractice(practiceId)
   }, [isCompleted, onTogglePractice, practiceId])
+
+  // --- audio --------------------------------------------------------------------
+  const followAudio = useCallback(
+    (chapter: number, verse: number, smooth: boolean) => {
+      restoreRef.current = { chapter, verse }
+      setCurrent((prev) => (prev.chapter === chapter && prev.verse === verse ? prev : { chapter, verse }))
+      scrollToVerse(chapter, verse, smooth)
+    },
+    [scrollToVerse]
+  )
+  // Below the persist effect on purpose: the hook flushes the bookmark in an effect of
+  // its own, which has to find the anchor of the same commit already recorded.
+  const toggleAudio = useNtAudio({
+    bookKey,
+    book,
+    lang,
+    current,
+    dateStr: formatDate(viewDate),
+    scrollRef,
+    followAudio,
+    goToBook,
+    flushPending,
+  })
 
   // --- render -----------------------------------------------------------------
   const dateStr = formatDate(viewDate)
@@ -513,8 +538,9 @@ export function NovoTestamentoView({
           )}
         </div>
 
-        {/* The day's reading timer */}
-        <div className="absolute bottom-4 left-4">
+        {/* Listening, and the day's reading timer */}
+        <div className="absolute bottom-4 left-4 flex flex-col items-start gap-2">
+          <NtAudioButton onToggle={toggleAudio} />
           <ReadingTimer
             key={dateStr}
             storageKey={NT_TIMER_KEY}

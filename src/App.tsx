@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router'
 import { usePracticeFontSize, useUIFontSize } from './hooks/useSettings'
 import { AppShell } from './components/layout/AppShell'
@@ -26,11 +27,14 @@ import { BackupRestore } from './components/settings/BackupRestore'
 import { PdfExport } from './components/settings/PdfExport'
 import { InstallBanner } from './components/shared/InstallBanner'
 import { SyncProvider } from './sync/SyncProvider'
+import { scheduleNtAudioWarmUp } from './utils/ntAudio/warmup'
 import './db/init' // kicks off first-run seeding + migration (exposes dbReady)
 
 export function App() {
   usePracticeFontSize()
   useUIFontSize()
+  // The next listening session of the New Testament, kept on the device.
+  useEffect(() => scheduleNtAudioWarmUp(), [])
 
   return (
     <SyncProvider>

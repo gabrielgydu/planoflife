@@ -35,6 +35,21 @@ function saveElapsed(storageKey: string, dateStr: string, elapsedMs: number) {
   localStorage.setItem(storageKey, JSON.stringify(store))
 }
 
+// Reading that some other clock measured. The timers on screen register here, so that a
+// caller needs no handle on the component; without one mounted a credit goes nowhere.
+const creditListeners = new Map<string, Set<(ms: number) => void>>()
+const creditKey = (storageKey: string, dateStr: string) => `${storageKey}|${dateStr}`
+
+/**
+ * Add time to a day's timer that was read without its countdown: the minutes of audio
+ * listened to. Reaching the full duration this way finishes the timer like the countdown
+ * does. While the countdown itself runs the credit is ignored: those seconds are being
+ * counted already.
+ */
+export function creditReadingTime(storageKey: string, dateStr: string, ms: number) {
+  for (const credit of [...(creditListeners.get(creditKey(storageKey, dateStr)) ?? [])]) credit(ms)
+}
+
 /**
  * A countdown that belongs to one day: `dateStr`'s timer keeps its own progress, so
  * pausing at 3:12 and reopening later that day resumes at 3:12, and the next day
@@ -48,6 +63,9 @@ function saveElapsed(storageKey: string, dateStr: string, elapsedMs: number) {
  *
  * Device-local on purpose (localStorage, not Dexie): it is a reading aid for the
  * device in hand, and a synced row would push on every pause.
+ *
+ * Time listened to is added from outside (creditReadingTime), also with the screen locked:
+ * that is no countdown, so none of the interruptions above apply to it.
  *
  * While running it holds a screen wake lock, so the phone's auto-lock can't dim the
  * screen and pause the timer mid-page.
@@ -154,6 +172,26 @@ export function useReadingTimer(
     }, TICK_MS)
     return () => clearInterval(id)
   }, [running, currentElapsed, durationMs, stop, storageKey, dateStr])
+
+  // --- time credited from outside ------------------------------------------------------
+  useEffect(() => {
+    const credit = (ms: number) => {
+      if (runningSinceRef.current !== null || bankedRef.current >= durationMs || !(ms > 0)) return
+      const total = Math.min(durationMs, bankedRef.current + ms)
+      bankedRef.current = total
+      // Credits come about once a second, so this is the countdown's own rhythm of saving.
+      saveElapsed(storageKey, dateStr, total)
+      setElapsed(total)
+      if (total >= durationMs) onFinishRef.current()
+    }
+    const key = creditKey(storageKey, dateStr)
+    const listeners = creditListeners.get(key) ?? new Set()
+    creditListeners.set(key, listeners.add(credit))
+    return () => {
+      listeners.delete(credit)
+      if (listeners.size === 0 && creditListeners.get(key) === listeners) creditListeners.delete(key)
+    }
+  }, [storageKey, dateStr, durationMs])
 
   // --- auto-pause on any interruption ------------------------------------------------
   useEffect(() => {
